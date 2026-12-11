@@ -1,0 +1,1924 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pertamina Enterprise TPRM | CRBDD & ICRAM v2.0 Dashboard</title>
+  <!-- Google Fonts: Poppins & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            pertamina: {
+              blue: '#006CB8',
+              lightBlue: '#00A3E0',
+              red: '#ED1B2F',
+              green: '#8CC63F',
+              darkBg: '#090D16',
+              cardBg: '#111827',
+              panelBg: '#161F33',
+              border: '#243049'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #090D16;
+      color: #F3F4F6;
+      font-family: 'Poppins', sans-serif;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 75, 112, 0.45);
+    }
+    .glass-subpanel {
+      background: rgba(22, 31, 51, 0.75);
+      border: 1px solid rgba(56, 75, 112, 0.35);
+    }
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B101B;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #283655;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #006CB8;
+    }
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      background: #00A3E0;
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 0 8px rgba(0, 163, 224, 0.7);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 4px;
+      cursor: pointer;
+      background: #283655;
+      border-radius: 2px;
+    }
+    .erd-node {
+      transition: all 0.2s ease;
+    }
+    .erd-node:hover {
+      transform: translateY(-2px);
+      border-color: #00A3E0;
+      box-shadow: 0 8px 24px -4px rgba(0, 163, 224, 0.25);
+    }
+    .erd-node.active {
+      border-color: #00A3E0;
+      background: rgba(0, 108, 184, 0.18);
+      box-shadow: 0 0 0 2px rgba(0, 163, 224, 0.4);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pertamina-blue selection:text-white">
+
+  <!-- Toast Notification Container (Replaces alert) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-pertamina-border px-4 sm:px-6 py-3">
+    <div class="max-w-[1600px] mx-auto flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <!-- Pertamina Stylized Emblem SVG -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 flex items-center justify-center shadow-lg shrink-0">
+          <svg viewBox="0 0 40 40" class="w-7 h-7">
+            <path d="M22 6 L32 6 L28 15 L18 15 Z" fill="#ED1B2F"/>
+            <path d="M12 17 L27 17 L23 25 L8 25 Z" fill="#006CB8"/>
+            <path d="M10 27 L22 27 L19 34 L7 34 Z" fill="#8CC63F"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Enterprise TPRM &amp; Risk Engine</h1>
+            <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full bg-pertamina-blue/20 text-pertamina-lightBlue border border-pertamina-blue/40">
+              CRBDD + ICRAM v2.0
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Direktorat Risk Management • CCRM &amp; PSE UGM Technical Prototype (Perpres 26 &amp; 107/2026)</p>
+        </div>
+      </div>
+
+      <!-- 4 Main Navigation Tabs -->
+      <nav class="flex items-center gap-1.5 bg-slate-900/90 p-1.5 rounded-xl border border-slate-800 overflow-x-auto">
+        <button onclick="switchTab('catalog')" id="tab-btn-catalog" class="tab-btn active flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all bg-pertamina-blue text-white shadow-md">
+          <i class="fa-solid fa-layer-group"></i>
+          <span>1. Katalog Counterparty (CRBDD)</span>
+        </button>
+        <button onclick="switchTab('query')" id="tab-btn-query" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <i class="fa-solid fa-satellite-dish"></i>
+          <span>2. Query Data Eksternal &amp; API</span>
+        </button>
+        <button onclick="switchTab('advisor')" id="tab-btn-advisor" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <i class="fa-solid fa-scale-balanced"></i>
+          <span>3. Advisor &amp; Scoring Engine</span>
+        </button>
+        <button onclick="switchTab('schema')" id="tab-btn-schema" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-medium whitespace-nowrap transition-all text-slate-400 hover:text-white hover:bg-slate-800/70">
+          <i class="fa-solid fa-database"></i>
+          <span>4. Skema Database (ERD &amp; DDL)</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: DASHBOARD & KATALOG COUNTERPARTY (CRBDD)                       -->
+    <!-- ===================================================================== -->
+    <section id="tab-catalog" class="tab-content space-y-6">
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Counterparty Terpusat</p>
+              <h2 id="kpi-total" class="text-3xl font-bold text-white mt-1">6</h2>
+              <p class="text-xs text-emerald-400 mt-2 flex items-center gap-1">
+                <i class="fa-solid fa-check-circle"></i> 100% Terpetakan Group ID
+              </p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-pertamina-blue/20 border border-pertamina-blue/40 flex items-center justify-center text-pertamina-lightBlue text-lg">
+              <i class="fa-solid fa-building-shield"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Distribusi Risk Tiering</p>
+              <div class="flex items-center gap-2 mt-2">
+                <span id="kpi-high" class="px-2.5 py-1 rounded-lg bg-red-500/20 border border-red-500/40 text-red-400 text-xs font-bold">2 High</span>
+                <span id="kpi-med" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold">2 Med</span>
+                <span id="kpi-low" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-xs font-bold">2 Low</span>
+              </div>
+              <p class="text-xs text-slate-400 mt-2">Basis: Fuzzy AHP 6 Domain</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 text-lg">
+              <i class="fa-solid fa-chart-pie"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Rata-Rata Skor CRBDD</p>
+              <h2 id="kpi-avg-score" class="text-3xl font-bold text-white mt-1">74.8 <span class="text-sm font-normal text-slate-400">/ 100</span></h2>
+              <p class="text-xs text-pertamina-lightBlue mt-2">Threshold Eligible: &ge; 75.0</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 text-lg">
+              <i class="fa-solid fa-gauge-high"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5 relative overflow-hidden">
+          <div class="flex justify-between items-start">
+            <div>
+              <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Continuous Monitoring Alert</p>
+              <h2 id="kpi-alerts" class="text-3xl font-bold text-pertamina-red mt-1">3</h2>
+              <p class="text-xs text-slate-400 mt-2">PEP/UBO Hit &amp; Adverse Media</p>
+            </div>
+            <div class="w-11 h-11 rounded-xl bg-red-500/20 border border-red-500/40 flex items-center justify-center text-pertamina-red text-lg">
+              <i class="fa-solid fa-bell"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entity Resolution Simulator Banner / Panel -->
+      <div class="glass-panel rounded-2xl p-5 border-l-4 border-l-pertamina-lightBlue">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 text-[10px] font-semibold uppercase rounded bg-pertamina-lightBlue/20 text-pertamina-lightBlue">AI Data Cleansing Engine</span>
+              <h3 class="text-sm font-semibold text-white">Entity Resolution &amp; Deduplikasi Master Data Subholding (KPI, PPN, PIS)</h3>
+            </div>
+            <p class="text-xs text-slate-400">
+              Menyatukan entitas mitra dengan variasi penulisan nama/NPWP dari database DMUT Subholding menjadi satu <strong>Group Counterparty ID</strong> tunggal untuk mencegah konflik kepentingan dan eksposur ganda.
+            </p>
+          </div>
+          <button onclick="toggleEntityModal()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pertamina-blue to-pertamina-lightBlue hover:opacity-95 text-white text-xs font-semibold flex items-center gap-2 shrink-0 shadow-lg transition-all">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Jalankan Simulasi Entity Resolution</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Entity Resolution Interactive Drawer -->
+        <div id="entity-simulator-drawer" class="hidden mt-5 pt-5 border-t border-slate-800 space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+            <!-- Raw Subholding Records -->
+            <div class="lg:col-span-5 glass-subpanel rounded-xl p-4 space-y-2.5">
+              <div class="text-xs font-semibold text-slate-300 flex items-center justify-between">
+                <span><i class="fa-solid fa-database text-amber-400 mr-1.5"></i> Raw Records Lintas Subholding (3 Duplikat)</span>
+                <span class="text-[11px] font-mono text-slate-400">Before Cleansing</span>
+              </div>
+              <div class="space-y-2 text-xs font-mono">
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex justify-between items-center">
+                  <div>
+                    <span class="text-amber-400 font-semibold">[DMUT-KPI]</span> PT. ENERGI SAMUDERA RAYA
+                    <div class="text-[10px] text-slate-400">NPWP: 01.842.991.4-091.000 • Jakarta</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px]">Sim: 96%</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex justify-between items-center">
+                  <div>
+                    <span class="text-cyan-400 font-semibold">[VENDOR-PPN]</span> ENERGI SAMUDERA RAYA, PT
+                    <div class="text-[10px] text-slate-400">NPWP: 018429914091000 • Jaksel</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px]">Sim: 94%</span>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-900/90 border border-slate-700/80 flex justify-between items-center">
+                  <div>
+                    <span class="text-purple-400 font-semibold">[CHARTER-PIS]</span> PT ENERGI SAMUDRA RAYA
+                    <div class="text-[10px] text-slate-400">ID: AHU-004129.AH.01.01 • DKI</div>
+                  </div>
+                  <span class="px-2 py-0.5 rounded bg-slate-800 text-[10px]">Fuzzy: 89%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Button Center -->
+            <div class="lg:col-span-2 flex flex-col items-center justify-center gap-2 py-2">
+              <button onclick="executeEntityMerge()" id="btn-merge-entity" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-md transition-all">
+                <i class="fa-solid fa-code-merge"></i>
+                <span>Merge &amp; Terbitkan ID</span>
+              </button>
+              <span class="text-[10px] text-slate-400 text-center">Levenshtein + NPWP/AHU Deterministic Match</span>
+            </div>
+
+            <!-- Golden Record Output -->
+            <div class="lg:col-span-5 glass-subpanel rounded-xl p-4 border border-emerald-500/40 space-y-2.5">
+              <div class="text-xs font-semibold text-emerald-400 flex items-center justify-between">
+                <span><i class="fa-solid fa-shield-check mr-1.5"></i> Golden Record Katalog Terpusat</span>
+                <span class="text-[11px] font-mono text-emerald-300">Single Source of Truth</span>
+              </div>
+              <div id="golden-record-box" class="p-3 rounded-lg bg-slate-950/90 border border-emerald-500/30 text-xs space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-mono font-bold text-pertamina-lightBlue">GRP-ID-2026-007 (Preview)</span>
+                  <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Ready to Commit</span>
+                </div>
+                <p class="font-semibold text-white">PT ENERGI SAMUDERA RAYA</p>
+                <p class="text-[11px] text-slate-400">NPWP Standar: <span class="font-mono text-slate-200">01.842.991.4-091.000</span> | Kategori: <span class="text-cyan-300">Hydro (Shipping/Charter)</span></p>
+                <p class="text-[11px] text-slate-400">Klik <strong>"Merge &amp; Terbitkan ID"</strong> untuk menambahkan entitas terpadu ini langsung ke Katalog Counterparty di bawah.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Katalog Counterparty Terpusat Table Card -->
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-table-list text-pertamina-lightBlue"></i>
+              <span>Katalog Counterparty Terpusat (Master Database CRBDD)</span>
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Menampilkan skor pembobotan Fuzzy AHP pada 6 domain risiko dan status kelayakan perikatan.</p>
+          </div>
+
+          <!-- Search & Filters -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="relative">
+              <i class="fa-solid fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+              <input type="text" id="catalog-search" oninput="renderCatalogTable()" placeholder="Cari nama / Group ID..." class="pl-8 pr-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-pertamina-lightBlue w-48 sm:w-56" />
+            </div>
+            <select id="filter-category" onchange="renderCatalogTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue">
+              <option value="ALL">Semua Kategori</option>
+              <option value="Hydro">Hydro (Migas/BBM/LPG)</option>
+              <option value="Non-Hydro">Non-Hydro (EPC/Jasa)</option>
+            </select>
+            <select id="filter-tier" onchange="renderCatalogTable()" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue">
+              <option value="ALL">Semua Risk Tier</option>
+              <option value="High">High Risk (Enhanced DD)</option>
+              <option value="Medium">Medium Risk (Standard DD)</option>
+              <option value="Low">Low Risk (Basic DD)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Responsive Table Wrapper -->
+        <div class="overflow-x-auto rounded-xl border border-slate-800">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/95 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <th class="py-3.5 px-4">Group ID &amp; Entitas</th>
+                <th class="py-3.5 px-3">Kategori &amp; Skema Perpres</th>
+                <th class="py-3.5 px-3">Yurisdiksi</th>
+                <th class="py-3.5 px-3">Skor 6 Domain CRBDD (0-100)</th>
+                <th class="py-3.5 px-3 text-center">Fuzzy AHP Rating</th>
+                <th class="py-3.5 px-3 text-center">Status Keputusan</th>
+                <th class="py-3.5 px-4 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="catalog-tbody" class="divide-y divide-slate-800/80 text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: QUERY DATA EKSTERNAL & INTEGRASI API                           -->
+    <!-- ===================================================================== -->
+    <section id="tab-query" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Panel: Query Form & API Connectors -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 space-y-5">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-pertamina-blue/20 text-pertamina-lightBlue border border-pertamina-blue/40">
+              TPRM API Gateway
+            </span>
+            <h2 class="text-base font-bold text-white mt-2">Query Data Eksternal &amp; Verifikasi Otomatis</h2>
+            <p class="text-xs text-slate-400 mt-1">
+              Tarik data real-time dari regulator dan penyedia intelijen risiko untuk memvalidasi 6 domain CRBDD.
+            </p>
+          </div>
+
+          <!-- Preset Scenarios -->
+          <div class="space-y-2">
+            <label class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Contoh Skenario Pengujian (Preset):</label>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button onclick="loadQueryPreset('clean')" class="p-2.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-left transition-all">
+                <div class="text-[11px] font-semibold text-emerald-400"><i class="fa-solid fa-circle-check mr-1"></i> Entitas Bersih</div>
+                <div class="text-[10px] text-slate-400 truncate">PT Nusantara Energi</div>
+              </button>
+              <button onclick="loadQueryPreset('pep')" class="p-2.5 rounded-xl bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-left transition-all">
+                <div class="text-[11px] font-semibold text-red-400"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Hit PEP &amp; Sanksi</div>
+                <div class="text-[10px] text-slate-400 truncate">Caspian Petro Trading</div>
+              </button>
+              <button onclick="loadQueryPreset('blu')" class="p-2.5 rounded-xl bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-left transition-all">
+                <div class="text-[11px] font-semibold text-cyan-400"><i class="fa-solid fa-landmark mr-1"></i> Skema BLU</div>
+                <div class="text-[10px] text-slate-400 truncate">BLU Lemigas / Mitra</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Input Form -->
+          <form onsubmit="runExternalQuery(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Nama Badan Usaha / Counterparty *</label>
+              <input type="text" id="q-name" required value="Caspian Petro Trading Pte. Ltd." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">NPWP / Reg. Number</label>
+                <input type="text" id="q-reg" value="SG-UEN-201908442K" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-pertamina-lightBlue" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Nama UBO / Direksi Utama</label>
+                <input type="text" id="q-ubo" value="Viktor Sokolov" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue" />
+              </div>
+            </div>
+
+            <!-- Active Data Connectors Checkboxes -->
+            <div class="pt-1">
+              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">Sumber API &amp; Database Terhubung:</label>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" checked class="accent-pertamina-lightBlue rounded" />
+                  <span>Ditjen AHU &amp; OSS RBA</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" checked class="accent-pertamina-lightBlue rounded" />
+                  <span>PPATK (UBO &amp; PEP)</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" checked class="accent-pertamina-lightBlue rounded" />
+                  <span>OFAC / EU / UN Sanctions</span>
+                </label>
+                <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-900/80 border border-slate-800 cursor-pointer">
+                  <input type="checkbox" checked class="accent-pertamina-lightBlue rounded" />
+                  <span>NLP Adverse Media &amp; CSMS</span>
+                </label>
+              </div>
+            </div>
+
+            <button type="submit" id="btn-run-query" class="w-full py-3 rounded-xl bg-gradient-to-r from-pertamina-blue to-pertamina-lightBlue hover:opacity-95 text-white text-xs font-semibold flex items-center justify-center gap-2 shadow-lg transition-all">
+              <i class="fa-solid fa-magnifying-glass-chart"></i>
+              <span>Eksekusi Query Multi-Sumber Sekarang</span>
+            </button>
+          </form>
+        </div>
+
+        <!-- Right Panel: Screening Results & JSON Payload -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+              <div>
+                <h3 class="text-base font-bold text-white">Hasil Agregasi Screening &amp; Bukti Domain</h3>
+                <p id="query-timestamp" class="text-[11px] text-slate-400 font-mono">Status: Siap menerima permintaan API • Latency ~340ms</p>
+              </div>
+              <span id="query-overall-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-red-500/20 text-red-400 border border-red-500/40 self-start sm:self-auto">
+                HIGH RISK ALERT (2 Hits)
+              </span>
+            </div>
+
+            <!-- 4 Structured Result Cards -->
+            <div id="query-cards-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Raw JSON API Response Viewer -->
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  <i class="fa-solid fa-code text-pertamina-lightBlue mr-1"></i> Standardized TPRM API JSON Payload (Audit Trail)
+                </span>
+                <span class="text-[10px] font-mono text-emerald-400">UU PDP Compliant (Masked PII)</span>
+              </div>
+              <pre id="query-json-output" class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-cyan-300 overflow-x-auto max-h-44 leading-relaxed"></pre>
+            </div>
+          </div>
+
+          <!-- Bridge Action to Scoring System -->
+          <div class="pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <p class="text-xs text-slate-400">
+              Hasil verifikasi otomatis memetakan skor domain <strong class="text-white">Legal, UBO/PEP, &amp; Reputasi</strong> ke mesin skor.
+            </p>
+            <button onclick="pushQueryToAdvisor()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center justify-center gap-2 shrink-0 shadow-md transition-all">
+              <span>Kirim Hasil Query ke Scoring System</span>
+              <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: ADVISOR TOOL & SCORING ENGINE (CRBDD + ICRAM v2.0)             -->
+    <!-- ===================================================================== -->
+    <section id="tab-advisor" class="tab-content hidden space-y-6">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+        <!-- LEFT PANEL: Input & Parameter Controls (7 cols) -->
+        <div class="xl:col-span-7 glass-panel rounded-2xl p-5 space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-sliders text-pertamina-lightBlue"></i>
+                <span>Parameter Evaluasi Kontrak &amp; Simulasi Skor (ICRAM v2.0)</span>
+              </h2>
+              <p class="text-xs text-slate-400">Terintegrasi otomatis dengan Counterparty Risk Rating (CRBDD) sebagai input probabilitas.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-pertamina-lightBlue">
+              No Double-Counting Rule: ACTIVE
+            </span>
+          </div>
+
+          <!-- Step 1: Counterparty & Regulatory Scheme Selection -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">1. Pilih Counterparty dari Katalog</label>
+              <select id="adv-counterparty-select" onchange="onAdvisorCounterpartyChange()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue">
+                <!-- Populated by JS -->
+              </select>
+              <div id="adv-crbdd-summary" class="mt-2 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] flex items-center justify-between">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1.5">2. Skema Pengadaan (Perpres 26 &amp; 107/2026)</label>
+              <select id="adv-scheme-select" onchange="recalculateAdvisor()" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-pertamina-lightBlue">
+                <option value="impor_langsung">Pembelian Langsung Crude / Produk BBM (Impor)</option>
+                <option value="blu_lemigas">Kerja Sama Transaksi dengan BLU (Lemigas)</option>
+                <option value="kpbpb_plb">Penyimpanan Komoditas di KPBPB / PLB</option>
+                <option value="lng_jangka_panjang">Kontrak Jangka Panjang / LNG SPA Lintas Negara</option>
+                <option value="keadaan_mendesak">Pengadaan Keadaan Mendesak &amp; Cadangan Energi</option>
+              </select>
+              <div id="adv-scheme-note" class="mt-2 p-2.5 rounded-xl bg-pertamina-blue/10 border border-pertamina-blue/30 text-[11px] text-cyan-200">
+                Fokus risiko: Sanksi internasional, ketepatan pengiriman, &amp; fluktuasi harga.
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: 15 Contractual Aspects Assessment (Highlighted Key & New Aspects in ICRAM v2.0) -->
+          <div class="space-y-3 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-white">3. Penilaian Eksposur Aspek Kontraktual ICRAM v2.0 (Skala Dampak 1 - 5)</label>
+              <span class="text-[11px] text-slate-400">1 = Sangat Rendah | 5 = Kritis</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <!-- Aspect 1 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">Governing Law &amp; Jurisdiction <span class="text-[10px] text-pertamina-lightBlue">(Baru)</span></span>
+                  <span id="val-asp-law" class="font-mono font-bold text-amber-400">4</span>
+                </div>
+                <input type="range" id="asp-law" min="1" max="5" value="4" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Pilihan hukum asing (Inggris/NY) &amp; seat arbitrase (SIAC/LCIA).</p>
+              </div>
+
+              <!-- Aspect 2 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">Anti-Corruption, Sanctions &amp; UBO <span class="text-[10px] text-pertamina-lightBlue">(Baru)</span></span>
+                  <span id="val-asp-integrity" class="font-mono font-bold text-amber-400">4</span>
+                </div>
+                <input type="range" id="asp-integrity" min="1" max="5" value="4" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Keterkaitan PEP/UBO dan paparan sanksi ekspor/OFAC.</p>
+              </div>
+
+              <!-- Aspect 3 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">Damage, Liability Cap &amp; Indemnities</span>
+                  <span id="val-asp-liability" class="font-mono font-bold text-amber-400">4</span>
+                </div>
+                <input type="range" id="asp-liability" min="1" max="5" value="4" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Batasan ganti rugi, consequential loss, dan jaminan pelaksanaan.</p>
+              </div>
+
+              <!-- Aspect 4 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">Price Adjustment &amp; Commerciality <span class="text-[10px] text-pertamina-lightBlue">(Baru)</span></span>
+                  <span id="val-asp-price" class="font-mono font-bold text-amber-400">3</span>
+                </div>
+                <input type="range" id="asp-price" min="1" max="5" value="3" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Formula eskalasi harga, take-or-pay, &amp; risiko onerous contract.</p>
+              </div>
+
+              <!-- Aspect 5 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">HSSE Requirements &amp; CSMS <span class="text-[10px] text-pertamina-lightBlue">(Baru)</span></span>
+                  <span id="val-asp-hsse" class="font-mono font-bold text-amber-400">3</span>
+                </div>
+                <input type="range" id="asp-hsse" min="1" max="5" value="3" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Kepatuhan keselamatan operasi, tumpahan minyak, &amp; standar ESG.</p>
+              </div>
+
+              <!-- Aspect 6 -->
+              <div class="p-3 rounded-xl glass-subpanel space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-medium text-slate-200">Exit Clause, Force Majeure &amp; Dispute</span>
+                  <span id="val-asp-exit" class="font-mono font-bold text-amber-400">3</span>
+                </div>
+                <input type="range" id="asp-exit" min="1" max="5" value="3" oninput="recalculateAdvisor()" class="w-full" />
+                <p class="text-[10px] text-slate-400">Hak terminasi dini, klausul hardship, &amp; multi-tier dispute resolution.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 3: Risk Treatment Library Selection (Target Residual Calculation) -->
+          <div class="space-y-3 pt-2 border-t border-slate-800">
+            <div class="flex items-center justify-between">
+              <label class="text-xs font-semibold text-white">4. Pemilihan Risk Treatment Library (ICRAM v2.0)</label>
+              <span class="text-[11px] text-emerald-400">Menurunkan Inherent &rarr; Target Residual</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <label class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-pertamina-lightBlue cursor-pointer flex items-start gap-2.5">
+                <input type="checkbox" id="treat-reduce-clause" checked onchange="recalculateAdvisor()" class="mt-0.5 accent-pertamina-lightBlue" />
+                <div>
+                  <div class="text-xs font-semibold text-cyan-300">Reduce (Klausul)</div>
+                  <div class="text-[10px] text-slate-400">Renegosiasi Liability Cap, Sanctions &amp; Exit Clause (-1 Prob)</div>
+                </div>
+              </label>
+
+              <label class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-pertamina-lightBlue cursor-pointer flex items-start gap-2.5">
+                <input type="checkbox" id="treat-share-bond" checked onchange="recalculateAdvisor()" class="mt-0.5 accent-pertamina-lightBlue" />
+                <div>
+                  <div class="text-xs font-semibold text-emerald-300">Share (Jaminan)</div>
+                  <div class="text-[10px] text-slate-400">Performance Bond / SBLC &amp; Parent Guarantee (-1 Impact)</div>
+                </div>
+              </label>
+
+              <label class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-pertamina-lightBlue cursor-pointer flex items-start gap-2.5">
+                <input type="checkbox" id="treat-share-ins" onchange="recalculateAdvisor()" class="mt-0.5 accent-pertamina-lightBlue" />
+                <div>
+                  <div class="text-xs font-semibold text-emerald-300">Share (Asuransi)</div>
+                  <div class="text-[10px] text-slate-400">Marine Cargo / CAR Insurance &amp; Escrow (-1 Impact)</div>
+                </div>
+              </label>
+
+              <label class="p-3 rounded-xl bg-slate-900/90 border border-slate-700 hover:border-pertamina-lightBlue cursor-pointer flex items-start gap-2.5">
+                <input type="checkbox" id="treat-avoid" onchange="recalculateAdvisor()" class="mt-0.5 accent-pertamina-red" />
+                <div>
+                  <div class="text-xs font-semibold text-red-400">Avoid / Hold</div>
+                  <div class="text-[10px] text-slate-400">Tunda/tolak perikatan jika di atas Risk Limit</div>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT PANEL: Heatmap 5x5 & Rule-Based/AI Advisor Output (5 cols) -->
+        <div class="xl:col-span-5 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-5">
+          <div class="space-y-5">
+            <!-- Score Summary Banner -->
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-900/95 border border-slate-800">
+                <div class="text-[11px] text-slate-400 uppercase font-semibold">Inherent Risk (Awal)</div>
+                <div class="flex items-baseline justify-between mt-1">
+                  <span id="res-inherent-code" class="text-xl font-bold text-red-400 font-mono">P4 &times; D4</span>
+                  <span id="res-inherent-label" class="px-2 py-0.5 rounded text-[10px] font-bold bg-red-500/20 text-red-400">EXTREME (16)</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-1">Probabilitas ditarik dari skor CRBDD</p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-900/95 border border-emerald-500/30">
+                <div class="text-[11px] text-slate-400 uppercase font-semibold">Target Residual Risk</div>
+                <div class="flex items-baseline justify-between mt-1">
+                  <span id="res-target-code" class="text-xl font-bold text-emerald-400 font-mono">P3 &times; D3</span>
+                  <span id="res-target-label" class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">MODERATE (9)</span>
+                </div>
+                <p class="text-[10px] text-slate-500 mt-1">Setelah mitigasi Risk Treatment</p>
+              </div>
+            </div>
+
+            <!-- 5x5 Risk Heatmap Visualization -->
+            <div class="glass-subpanel rounded-xl p-4">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold text-white">Matriks Heatmap Risiko 5&times;5 (BUMN Standard)</span>
+                <div class="flex items-center gap-3 text-[10px]">
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-white ring-2 ring-red-500 inline-block"></span> Inherent</span>
+                  <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-300 ring-2 ring-emerald-500 inline-block"></span> Target Residual</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- Y-Axis Label -->
+                <div class="text-[10px] font-semibold text-slate-400 -rotate-90 w-4 text-center shrink-0">PROBABILITAS</div>
+                <!-- 5x5 Grid -->
+                <div id="heatmap-grid" class="flex-1 grid grid-cols-5 gap-1 aspect-[5/3.4]">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+              <div class="text-center text-[10px] font-semibold text-slate-400 mt-2 pl-6">DAMPAK (IMPACT 1 &rarr; 5)</div>
+            </div>
+
+            <!-- Automated Clause & Governance Recommendations -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-pertamina-lightBlue flex items-center gap-1.5">
+                  <i class="fa-solid fa-robot"></i>
+                  <span>Rekomendasi Klausul &amp; Mitigasi (Advisor Engine)</span>
+                </h3>
+                <span id="adv-decision-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                  CONDITIONAL APPROVAL
+                </span>
+              </div>
+
+              <div id="advisor-recommendations" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+          </div>
+
+          <!-- Save Assessment to Catalog -->
+          <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+            <div class="text-[11px] text-slate-400">
+              Simpan hasil kalibrasi skor &amp; status ke <strong class="text-white">Master Katalog</strong>.
+            </div>
+            <button onclick="saveAdvisorToCatalog()" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-pertamina-blue to-pertamina-lightBlue hover:opacity-95 text-white text-xs font-semibold flex items-center gap-2 shrink-0 shadow-lg transition-all">
+              <i class="fa-solid fa-floppy-disk"></i>
+              <span>Simpan Hasil ke Database</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: SKEMA DATABASE (ERD & DATA DICTIONARY POSTGRESQL)              -->
+    <!-- ===================================================================== -->
+    <section id="tab-schema" class="tab-content hidden space-y-6">
+      <!-- Top Header Info -->
+      <div class="glass-panel rounded-2xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
+              PostgreSQL 16 + pgvector (AI Ready)
+            </span>
+            <h2 class="text-base font-bold text-white">Arsitektur Relational Database &amp; Kamus Data TPRM</h2>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Klik pada salah satu entitas tabel di diagram ERD untuk memeriksa struktur kolom, tipe data, constraint relasi, dan kepatuhan UU PDP No. 27/2022.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="copyDDLToClipboard()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white text-xs font-semibold flex items-center gap-2 transition-all">
+            <i class="fa-regular fa-copy text-pertamina-lightBlue"></i>
+            <span>Salin Script DDL SQL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive ERD Visual Canvas -->
+      <div class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            <i class="fa-solid fa-diagram-project text-pertamina-lightBlue mr-1.5"></i> Entity-Relationship Diagram (7 Core Tables)
+          </span>
+          <span class="text-[11px] text-slate-400">Relasi 1:N &bull; Foreign Key Terintegrasi</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <!-- Table Node 1 -->
+          <div onclick="selectSchemaTable('master_counterparty')" id="erd-master_counterparty" class="erd-node active cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">master_counterparty</span>
+              <span class="px-1.5 py-0.5 rounded bg-pertamina-blue/20 text-[9px] font-semibold text-cyan-300">MASTER</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> group_counterparty_id</li>
+              <li><span class="text-slate-500">--</span> legal_entity_name</li>
+              <li><span class="text-slate-500">--</span> tax_id_npwp (Encrypted)</li>
+              <li><span class="text-slate-500">--</span> business_category</li>
+              <li><span class="text-slate-500">--</span> risk_tier &amp; decision_status</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 2 -->
+          <div onclick="selectSchemaTable('counterparty_alias_mapping')" id="erd-counterparty_alias_mapping" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">counterparty_alias_mapping</span>
+              <span class="px-1.5 py-0.5 rounded bg-purple-500/20 text-[9px] font-semibold text-purple-300">MDM / AI</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> alias_id</li>
+              <li><span class="text-cyan-400">FK</span> group_counterparty_id</li>
+              <li><span class="text-slate-500">--</span> source_system (KPI/PPN/PIS)</li>
+              <li><span class="text-slate-500">--</span> raw_vendor_name</li>
+              <li><span class="text-slate-500">--</span> similarity_score</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 3 -->
+          <div onclick="selectSchemaTable('crbdd_assessment_6domain')" id="erd-crbdd_assessment_6domain" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">crbdd_assessment_6domain</span>
+              <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-[9px] font-semibold text-emerald-300">CRBDD</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> crbdd_case_id</li>
+              <li><span class="text-cyan-400">FK</span> group_counterparty_id</li>
+              <li><span class="text-slate-500">--</span> score_legal, score_ubo_pep</li>
+              <li><span class="text-slate-500">--</span> score_fin, score_rep, score_ops</li>
+              <li><span class="text-slate-500">--</span> fuzzy_ahp_composite_score</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 4 -->
+          <div onclick="selectSchemaTable('external_screening_logs')" id="erd-external_screening_logs" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">external_screening_logs</span>
+              <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-[9px] font-semibold text-amber-300">API LOG</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> screening_log_id</li>
+              <li><span class="text-cyan-400">FK</span> group_counterparty_id</li>
+              <li><span class="text-slate-500">--</span> provider_source (AHU/PPATK)</li>
+              <li><span class="text-slate-500">--</span> hit_flag &amp; raw_payload_jsonb</li>
+              <li><span class="text-slate-500">--</span> screened_at</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 5 -->
+          <div onclick="selectSchemaTable('icram_contract_assessment')" id="erd-icram_contract_assessment" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">icram_contract_assessment</span>
+              <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-[9px] font-semibold text-red-300">ICRAM v2</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> icram_id</li>
+              <li><span class="text-cyan-400">FK</span> group_counterparty_id</li>
+              <li><span class="text-cyan-400">FK</span> crbdd_case_id</li>
+              <li><span class="text-slate-500">--</span> perpres_scheme_type</li>
+              <li><span class="text-slate-500">--</span> inherent_prob &amp; impact</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 6 -->
+          <div onclick="selectSchemaTable('icram_risk_treatment')" id="erd-icram_risk_treatment" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">icram_risk_treatment</span>
+              <span class="px-1.5 py-0.5 rounded bg-red-500/20 text-[9px] font-semibold text-red-300">RESIDUAL</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300">
+              <li><span class="text-amber-400">PK</span> treatment_id</li>
+              <li><span class="text-cyan-400">FK</span> icram_id</li>
+              <li><span class="text-slate-500">--</span> strategy (Avoid/Reduce/Share)</li>
+              <li><span class="text-slate-500">--</span> target_residual_score</li>
+              <li><span class="text-slate-500">--</span> current_residual_score</li>
+            </ul>
+          </div>
+
+          <!-- Table Node 7 -->
+          <div onclick="selectSchemaTable('dispute_knowledge_base')" id="erd-dispute_knowledge_base" class="erd-node cursor-pointer rounded-xl glass-subpanel p-3.5 border border-slate-700 lg:col-span-2">
+            <div class="flex items-center justify-between pb-2 mb-2 border-b border-slate-700/80">
+              <span class="font-mono text-xs font-bold text-pertamina-lightBlue">dispute_knowledge_base</span>
+              <span class="px-1.5 py-0.5 rounded bg-cyan-500/20 text-[9px] font-semibold text-cyan-300">AI VECTOR / RAG</span>
+            </div>
+            <ul class="space-y-1 text-[11px] font-mono text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-x-4">
+              <li><span class="text-amber-400">PK</span> dispute_case_id</li>
+              <li><span class="text-slate-500">--</span> jurisdiction_seat (SIAC/LCIA)</li>
+              <li><span class="text-slate-500">--</span> root_cause_clause</li>
+              <li><span class="text-slate-500">--</span> anonymized_lesson_learned</li>
+              <li><span class="text-slate-500">--</span> embedding_vector (VECTOR 1536)</li>
+              <li><span class="text-slate-500">--</span> recommended_fallback_clause</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Data Dictionary Table (Left) & PostgreSQL DDL Script (Right) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Data Dictionary Detail -->
+        <div class="lg:col-span-7 glass-panel rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <i class="fa-solid fa-book-open text-pertamina-lightBlue"></i>
+                <span>Kamus Data (Data Dictionary): <code id="dd-table-title" class="text-pertamina-lightBlue">master_counterparty</code></span>
+              </h3>
+              <p id="dd-table-desc" class="text-xs text-slate-400 mt-0.5">Tabel induk terpusat seluruh entitas mitra Pertamina Group.</p>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-900 text-[11px] font-semibold uppercase text-slate-400 border-b border-slate-800">
+                  <th class="py-2.5 px-3">Nama Kolom</th>
+                  <th class="py-2.5 px-3">Tipe Data</th>
+                  <th class="py-2.5 px-3">Key / Constraint</th>
+                  <th class="py-2.5 px-3">Deskripsi &amp; Aturan Tata Kelola</th>
+                </tr>
+              </thead>
+              <tbody id="dd-tbody" class="divide-y divide-slate-800/80 text-xs">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- PostgreSQL DDL Script Viewer -->
+        <div class="lg:col-span-5 glass-panel rounded-2xl p-5 flex flex-col justify-between space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-terminal text-emerald-400"></i>
+              <span>PostgreSQL DDL Schema</span>
+            </h3>
+            <span class="text-[10px] font-mono text-slate-400">schema: tprm_ccrm</span>
+          </div>
+          <pre id="ddl-code-block" class="flex-1 p-3.5 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-mono text-emerald-300 overflow-x-auto max-h-[380px] leading-relaxed"></pre>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-4 px-6 text-center text-[11px] text-slate-500">
+    Purwarupa Sistem Manajemen Risiko Counterparty &amp; Contractual (CRBDD &amp; ICRAM v2.0) &bull; PT Pertamina (Persero) &amp; Pusat Studi Energi UGM (2026–2027)
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT LOGIC & INTERACTIVE STATE                                    -->
+  <!-- ======================================================================= -->
+  <script>
+    // -------------------------------------------------------------------------
+    // 1. STATE & MOCK DATA (Katalog Counterparty Terpusat)
+    // -------------------------------------------------------------------------
+    let counterparties = [
+      {
+        id: 'GRP-ID-2026-001',
+        name: 'PT Kilang Nusantara Energi',
+        npwp: '01.304.552.1-091.000',
+        category: 'Hydro',
+        scheme: 'Pembelian Langsung Crude/BBM',
+        jurisdiction: 'Indonesia',
+        domains: { legal: 88, ubo: 90, fin: 84, rep: 86, ops: 82, hsse: 85 },
+        score: 86.2,
+        tier: 'Low',
+        status: 'Eligible',
+        alerts: 0
+      },
+      {
+        id: 'GRP-ID-2026-002',
+        name: 'Caspian Petro Trading Pte. Ltd.',
+        npwp: 'SG-UEN-201908442K',
+        category: 'Hydro',
+        scheme: 'Impor Crude & Produk BBM',
+        jurisdiction: 'Singapura / Inggris',
+        domains: { legal: 62, ubo: 42, fin: 70, rep: 48, ops: 68, hsse: 65 },
+        score: 57.4,
+        tier: 'High',
+        status: 'Hold',
+        alerts: 2
+      },
+      {
+        id: 'GRP-ID-2026-003',
+        name: 'BLU Lemigas (Kementerian ESDM)',
+        npwp: '00.129.883.2-012.000',
+        category: 'Hydro',
+        scheme: 'Kerja Sama BLU (Perpres 107/2026)',
+        jurisdiction: 'Indonesia',
+        domains: { legal: 95, ubo: 96, fin: 88, rep: 94, ops: 85, hsse: 90 },
+        score: 91.5,
+        tier: 'Low',
+        status: 'Eligible',
+        alerts: 0
+      },
+      {
+        id: 'GRP-ID-2026-004',
+        name: 'Meridian LNG Supply Corp.',
+        npwp: 'US-DE-8829104',
+        category: 'Hydro',
+        scheme: 'Kontrak Jangka Panjang / LNG SPA',
+        jurisdiction: 'Amerika Serikat (NY)',
+        domains: { legal: 76, ubo: 74, fin: 79, rep: 72, ops: 75, hsse: 78 },
+        score: 75.8,
+        tier: 'Medium',
+        status: 'Conditional',
+        alerts: 0
+      },
+      {
+        id: 'GRP-ID-2026-005',
+        name: 'PT Rekayasa Infrastruktur Utama',
+        npwp: '02.441.789.8-054.000',
+        category: 'Non-Hydro',
+        scheme: 'EPC & Fasilitas Penyimpanan PLB',
+        jurisdiction: 'Indonesia',
+        domains: { legal: 74, ubo: 78, fin: 66, rep: 75, ops: 71, hsse: 70 },
+        score: 72.1,
+        tier: 'Medium',
+        status: 'Conditional',
+        alerts: 0
+      },
+      {
+        id: 'GRP-ID-2026-006',
+        name: 'Vanguard Maritime Bunkering Ltd.',
+        npwp: 'UK-CH-11092831',
+        category: 'Hydro',
+        scheme: 'Charter Vessel & KPBPB Batam',
+        jurisdiction: 'Inggris / Uni Eropa',
+        domains: { legal: 58, ubo: 50, fin: 61, rep: 52, ops: 64, hsse: 60 },
+        score: 57.2,
+        tier: 'High',
+        status: 'Hold',
+        alerts: 1
+      }
+    ];
+
+    let entityMerged = false;
+    let lastQueryResult = null;
+    let activeAdvisorEntityId = 'GRP-ID-2026-002';
+
+    // -------------------------------------------------------------------------
+    // 2. NAVIGATION & TOAST HELPERS
+    // -------------------------------------------------------------------------
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.remove('bg-pertamina-blue', 'text-white', 'shadow-md');
+        btn.classList.add('text-slate-400', 'hover:text-white', 'hover:bg-slate-800/70');
+      });
+      const activeBtn = document.getElementById('tab-btn-' + tabId);
+      activeBtn.classList.remove('text-slate-400', 'hover:text-white', 'hover:bg-slate-800/70');
+      activeBtn.classList.add('bg-pertamina-blue', 'text-white', 'shadow-md');
+
+      if (tabId === 'advisor') {
+        populateAdvisorDropdown();
+        recalculateAdvisor();
+      }
+    }
+
+    function showToast(title, message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'border-emerald-500/60 bg-slate-900/95 text-emerald-300',
+        warning: 'border-amber-500/60 bg-slate-900/95 text-amber-300',
+        danger: 'border-red-500/60 bg-slate-900/95 text-red-300',
+        info: 'border-pertamina-lightBlue/60 bg-slate-900/95 text-cyan-300'
+      };
+      const icons = {
+        success: 'fa-circle-check',
+        warning: 'fa-triangle-exclamation',
+        danger: 'fa-shield-virus',
+        info: 'fa-circle-info'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto p-3.5 rounded-xl border shadow-2xl backdrop-blur-md flex items-start gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i class="fa-solid ${icons[type] || icons.info} mt-0.5 text-base"></i>
+        <div class="flex-1 text-xs">
+          <div class="font-bold text-white">${title}</div>
+          <div class="text-slate-300 mt-0.5">${message}</div>
+        </div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 4200);
+    }
+
+    // -------------------------------------------------------------------------
+    // 3. TAB 1: KATALOG COUNTERPARTY & ENTITY RESOLUTION
+    // -------------------------------------------------------------------------
+    function updateDashboardKPIs() {
+      const total = counterparties.length;
+      const high = counterparties.filter(c => c.tier === 'High').length;
+      const med = counterparties.filter(c => c.tier === 'Medium').length;
+      const low = counterparties.filter(c => c.tier === 'Low').length;
+      const avg = (counterparties.reduce((acc, c) => acc + c.score, 0) / total).toFixed(1);
+      const alerts = counterparties.reduce((acc, c) => acc + c.alerts, 0);
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-high').textContent = `${high} High`;
+      document.getElementById('kpi-med').textContent = `${med} Med`;
+      document.getElementById('kpi-low').textContent = `${low} Low`;
+      document.getElementById('kpi-avg-score').innerHTML = `${avg} <span class="text-sm font-normal text-slate-400">/ 100</span>`;
+      document.getElementById('kpi-alerts').textContent = alerts;
+    }
+
+    function renderCatalogTable() {
+      const search = document.getElementById('catalog-search').value.toLowerCase();
+      const catFilter = document.getElementById('filter-category').value;
+      const tierFilter = document.getElementById('filter-tier').value;
+      const tbody = document.getElementById('catalog-tbody');
+
+      const filtered = counterparties.filter(item => {
+        const matchText = item.name.toLowerCase().includes(search) || item.id.toLowerCase().includes(search) || item.scheme.toLowerCase().includes(search);
+        const matchCat = catFilter === 'ALL' || item.category === catFilter;
+        const matchTier = tierFilter === 'ALL' || item.tier === tierFilter;
+        return matchText && matchCat && matchTier;
+      });
+
+      tbody.innerHTML = filtered.map(item => {
+        const tierBadge = {
+          High: 'bg-red-500/20 text-red-400 border-red-500/40',
+          Medium: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          Low: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40'
+        }[item.tier];
+
+        const statusBadge = {
+          Eligible: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+          Conditional: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+          Hold: 'bg-red-500/20 text-red-300 border-red-500/40',
+          Reject: 'bg-rose-950 text-rose-400 border-rose-700'
+        }[item.status] || 'bg-slate-800 text-slate-300';
+
+        const d = item.domains;
+        return `
+          <tr class="hover:bg-slate-800/40 transition-colors">
+            <td class="py-3.5 px-4">
+              <div class="font-mono text-[11px] font-semibold text-pertamina-lightBlue">${item.id}</div>
+              <div class="font-semibold text-white mt-0.5">${item.name}</div>
+              <div class="text-[10px] text-slate-400 font-mono">ID/NPWP: ${item.npwp}</div>
+            </td>
+            <td class="py-3.5 px-3">
+              <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${item.category === 'Hydro' ? 'bg-pertamina-blue/25 text-cyan-300' : 'bg-purple-500/20 text-purple-300'}">
+                ${item.category}
+              </span>
+              <div class="text-[11px] text-slate-300 mt-1">${item.scheme}</div>
+            </td>
+            <td class="py-3.5 px-3 text-slate-300">${item.jurisdiction}</td>
+            <td class="py-3.5 px-3">
+              <div class="grid grid-cols-3 gap-1 text-[10px] font-mono">
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800" title="Legal/Compliance">LGL:${d.legal}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 ${d.ubo < 60 ? 'text-red-400 border-red-500/40' : ''}" title="UBO / PEP">UBO:${d.ubo}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800" title="Finansial">FIN:${d.fin}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 ${d.rep < 60 ? 'text-red-400 border-red-500/40' : ''}" title="Reputasi">REP:${d.rep}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800" title="Operasional">OPS:${d.ops}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800" title="ESG & HSSE">ESG:${d.hsse}</span>
+              </div>
+            </td>
+            <td class="py-3.5 px-3 text-center">
+              <div class="font-mono font-bold text-sm text-white">${item.score.toFixed(1)}</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-semibold border ${tierBadge}">
+                ${item.tier} Risk
+              </span>
+            </td>
+            <td class="py-3.5 px-3 text-center">
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold border ${statusBadge}">
+                ${item.status}
+              </span>
+            </td>
+            <td class="py-3.5 px-4 text-right">
+              <button onclick="openInAdvisor('${item.id}')" class="px-3 py-1.5 rounded-lg bg-pertamina-blue/20 hover:bg-pertamina-blue text-pertamina-lightBlue hover:text-white border border-pertamina-blue/40 text-[11px] font-semibold transition-all inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-scale-balanced"></i>
+                <span>Evaluasi</span>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateDashboardKPIs();
+    }
+
+    function toggleEntityModal() {
+      const drawer = document.getElementById('entity-simulator-drawer');
+      drawer.classList.toggle('hidden');
+    }
+
+    function executeEntityMerge() {
+      if (entityMerged) {
+        showToast('Sudah Digabungkan', 'GRP-ID-2026-007 (PT Energi Samudera Raya) sudah terdaftar di Katalog Terpusat.', 'info');
+        return;
+      }
+      entityMerged = true;
+      const newEntity = {
+        id: 'GRP-ID-2026-007',
+        name: 'PT Energi Samudera Raya (Merged KPI/PPN/PIS)',
+        npwp: '01.842.991.4-091.000',
+        category: 'Hydro',
+        scheme: 'Charter Vessel & Distribusi BBM',
+        jurisdiction: 'Indonesia',
+        domains: { legal: 82, ubo: 85, fin: 78, rep: 80, ops: 84, hsse: 81 },
+        score: 81.7,
+        tier: 'Low',
+        status: 'Eligible',
+        alerts: 0
+      };
+      counterparties.unshift(newEntity);
+      renderCatalogTable();
+
+      const btn = document.getElementById('btn-merge-entity');
+      btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Merged ke Katalog</span>';
+      btn.classList.replace('bg-emerald-600', 'bg-slate-700');
+
+      document.getElementById('golden-record-box').innerHTML = `
+        <div class="flex items-center justify-between">
+          <span class="font-mono font-bold text-emerald-400">GRP-ID-2026-007 (COMMITTED)</span>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-semibold">Active in Master DB</span>
+        </div>
+        <p class="font-semibold text-white">PT ENERGI SAMUDERA RAYA</p>
+        <p class="text-[11px] text-slate-300">3 entitas duplikat dari DMUT-KPI, VENDOR-PPN, dan CHARTER-PIS berhasil dikonsolidasikan.</p>
+      `;
+
+      showToast('Entity Resolution Berhasil', '3 duplikat Subholding digabung menjadi GRP-ID-2026-007 dan ditambahkan ke Katalog.', 'success');
+    }
+
+    function openInAdvisor(counterpartyId) {
+      activeAdvisorEntityId = counterpartyId;
+      switchTab('advisor');
+      document.getElementById('adv-counterparty-select').value = counterpartyId;
+      onAdvisorCounterpartyChange();
+      showToast('Data Dimuat ke Advisor', `Profil CRBDD untuk ${counterpartyId} siap dievaluasi dengan ICRAM v2.0.`, 'info');
+    }
+
+    // -------------------------------------------------------------------------
+    // 4. TAB 2: QUERY DATA EKSTERNAL & INTEGRASI API
+    // -------------------------------------------------------------------------
+    const queryPresets = {
+      clean: {
+        name: 'PT Nusantara Energi Mandiri',
+        reg: '01.992.410.5-091.000',
+        ubo: 'Budi Santoso (WNI - Non-PEP)',
+        category: 'Hydro',
+        scheme: 'Penyimpanan Komoditas PLB',
+        jurisdiction: 'Indonesia',
+        badge: 'VERIFIED CLEAN (0 Hits)',
+        badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
+        cards: [
+          { title: 'Ditjen AHU & OSS RBA', status: 'Aktif & Sesuai', color: 'emerald', icon: 'fa-building-circle-check', detail: 'Akta perubahan terakhir terverifikasi. NIB & Izin Usaha Niaga Migas berlaku hingga 2029.' },
+          { title: 'PPATK (UBO & PEP Screening)', status: 'Clear (Non-PEP)', color: 'emerald', icon: 'fa-user-shield', detail: 'Pemilik Manfaat Akhir (UBO) teridentifikasi 100% tanpa afiliasi PEP atau daftar pantauan PPATK.' },
+          { title: 'OFAC / EU / UN Sanctions', status: '0 Match Found', color: 'emerald', icon: 'fa-globe', detail: 'Tidak ditemukan pada daftar sanksi internasional maupun entitas terlarang.' },
+          { title: 'NLP Adverse Media & CSMS', status: 'Sentimen Positif', color: 'emerald', icon: 'fa-newspaper', detail: 'Skor CSMS High Risk Pass (88.5). Tidak ada pemberitaan sengketa atau pencemaran lingkungan.' }
+        ],
+        domains: { legal: 90, ubo: 92, fin: 85, rep: 89, ops: 86, hsse: 88 }
+      },
+      pep: {
+        name: 'Caspian Petro Trading Pte. Ltd.',
+        reg: 'SG-UEN-201908442K',
+        ubo: 'Viktor Sokolov',
+        category: 'Hydro',
+        scheme: 'Impor Crude & Produk BBM',
+        jurisdiction: 'Singapura / Inggris',
+        badge: 'HIGH RISK ALERT (2 Hits)',
+        badgeClass: 'bg-red-500/20 text-red-400 border-red-500/40',
+        cards: [
+          { title: 'ACRA Singapore & Corporate Registry', status: 'Aktif (Struktur Berlapis)', color: 'amber', icon: 'fa-building-exclamation', detail: 'Terdaftar di Singapura, namun 65% saham dimiliki holding company di yurisdiksi offshore.' },
+          { title: 'PPATK & Global PEP Screening', status: 'PEP HIT DETECTED', color: 'red', icon: 'fa-user-secret', detail: 'UBO (Viktor Sokolov) terdeteksi memiliki keterkaitan keluarga dengan pejabat sektor energi asing (Foreign PEP).' },
+          { title: 'OFAC / EU / UN Sanctions', status: 'Secondary Watchlist', color: 'red', icon: 'fa-ban', detail: 'Terdapat 1 peringatan terkait transaksi kapal tanker dalam daftar pantauan maritim EU.' },
+          { title: 'NLP Adverse Media & Litigasi', status: '2 Berita Negatif', color: 'amber', icon: 'fa-newspaper', detail: 'Terdeteksi sengketa keterlambatan pengiriman kargo pada 2024 di arbitrase Singapura.' }
+        ],
+        domains: { legal: 62, ubo: 42, fin: 70, rep: 48, ops: 68, hsse: 65 }
+      },
+      blu: {
+        name: 'BLU Lemigas (Kementerian ESDM)',
+        reg: '00.129.883.2-012.000',
+        ubo: 'Entitas Pemerintah (RI)',
+        category: 'Hydro',
+        scheme: 'Kerja Sama BLU (Perpres 107/2026)',
+        jurisdiction: 'Indonesia',
+        badge: 'GOVERNMENT / BLU VERIFIED',
+        badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        cards: [
+          { title: 'Kemenkeu & Dasar Hukum BLU', status: 'Terverifikasi Perpres', color: 'emerald', icon: 'fa-landmark', detail: 'Satker Badan Layanan Umum resmi di bawah Kementerian ESDM sesuai Perpres 26 & 107/2026.' },
+          { title: 'Tata Kelola & UBO Screening', status: 'Entitas Negara', color: 'emerald', icon: 'fa-shield-halved', detail: 'Dikecualikan dari UBO swasta; tunduk pada audit BPK dan pengawasan internal Kementerian.' },
+          { title: 'Sanctions & Compliance', status: 'Clear', color: 'emerald', icon: 'fa-check-double', detail: 'Bebas dari sanksi internasional; memenuhi syarat pengadaan ketahanan energi nasional.' },
+          { title: 'Kapasitas Teknis & Lab', status: 'Tersertifikasi ISO', color: 'emerald', icon: 'fa-flask', detail: 'Memiliki kapabilitas pengujian mutu BBM/Crude serta tata kelola kerja sama G2G/B2G.' }
+        ],
+        domains: { legal: 95, ubo: 96, fin: 88, rep: 94, ops: 85, hsse: 90 }
+      }
+    };
+
+    function loadQueryPreset(key) {
+      const p = queryPresets[key];
+      document.getElementById('q-name').value = p.name;
+      document.getElementById('q-reg').value = p.reg;
+      document.getElementById('q-ubo').value = p.ubo;
+      renderQueryOutput(p);
+      showToast('Preset Dimuat', `Menampilkan hasil screening API untuk ${p.name}.`, 'info');
+    }
+
+    function runExternalQuery(e) {
+      e.preventDefault();
+      const name = document.getElementById('q-name').value.trim();
+      const reg = document.getElementById('q-reg').value.trim();
+      const ubo = document.getElementById('q-ubo').value.trim();
+
+      // Match preset if similar, else generate custom dynamic response
+      if (name.toLowerCase().includes('caspian')) {
+        renderQueryOutput(queryPresets.pep);
+      } else if (name.toLowerCase().includes('lemigas') || name.toLowerCase().includes('blu')) {
+        renderQueryOutput(queryPresets.blu);
+      } else if (name.toLowerCase().includes('nusantara')) {
+        renderQueryOutput(queryPresets.clean);
+      } else {
+        const isRisky = ubo.toLowerCase().includes('pep') || name.toLowerCase().includes('offshore');
+        const dynamicData = {
+          name,
+          reg: reg || 'ID-REG-2026-881',
+          ubo: ubo || 'Tidak Tercantum',
+          category: 'Hydro',
+          scheme: 'Pembelian Langsung Crude/BBM',
+          jurisdiction: 'Indonesia',
+          badge: isRisky ? 'MEDIUM-HIGH ALERT (1 Hit)' : 'VERIFIED CLEAN (0 Hits)',
+          badgeClass: isRisky ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
+          cards: [
+            { title: 'Ditjen AHU & OSS RBA', status: 'Terdaftar Aktif', color: 'emerald', icon: 'fa-building-circle-check', detail: `Profil hukum ${name} (${reg}) ditemukan aktif pada sistem OSS RBA.` },
+            { title: 'PPATK (UBO & PEP Screening)', status: isRisky ? 'Perlu Klarifikasi UBO' : 'Clear (Non-PEP)', color: isRisky ? 'amber' : 'emerald', icon: 'fa-user-shield', detail: `Pencarian UBO atas nama "${ubo}" selesai diproses sesuai protokol UU PDP.` },
+            { title: 'OFAC / EU / UN Sanctions', status: '0 Match Found', color: 'emerald', icon: 'fa-globe', detail: 'Entitas dan pengurus utama tidak tercatat pada daftar sanksi global.' },
+            { title: 'NLP Adverse Media & CSMS', status: 'Monitoring Normal', color: 'emerald', icon: 'fa-newspaper', detail: 'Pemindaian 12 bulan terakhir tidak menemukan gugatan kepailitan atau pelanggaran HSSE.' }
+          ],
+          domains: isRisky
+            ? { legal: 72, ubo: 60, fin: 74, rep: 70, ops: 75, hsse: 76 }
+            : { legal: 86, ubo: 85, fin: 82, rep: 84, ops: 83, hsse: 85 }
+        };
+        renderQueryOutput(dynamicData);
+      }
+      showToast('Query API Selesai', `Data eksternal untuk "${name}" berhasil diagregasi.`, 'success');
+    }
+
+    function renderQueryOutput(data) {
+      lastQueryResult = data;
+      const now = new Date().toLocaleTimeString('id-ID');
+      document.getElementById('query-timestamp').textContent = `Timestamp: ${now} WIB • Gateway: TPRM-HUB-01 • Latency: 312ms`;
+
+      const badgeEl = document.getElementById('query-overall-badge');
+      badgeEl.textContent = data.badge;
+      badgeEl.className = `px-3 py-1 rounded-full text-xs font-bold border self-start sm:self-auto ${data.badgeClass}`;
+
+      const colorMap = {
+        emerald: 'border-emerald-500/30 bg-emerald-500/5 text-emerald-400',
+        amber: 'border-amber-500/30 bg-amber-500/5 text-amber-400',
+        red: 'border-red-500/40 bg-red-500/10 text-red-400'
+      };
+
+      document.getElementById('query-cards-container').innerHTML = data.cards.map(c => `
+        <div class="p-3.5 rounded-xl border ${colorMap[c.color]} space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i class="fa-solid ${c.icon}"></i> ${c.title}
+            </span>
+          </div>
+          <div class="text-[11px] font-semibold">${c.status}</div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${c.detail}</p>
+        </div>
+      `).join('');
+
+      const composite = (
+        data.domains.legal * 0.20 +
+        data.domains.ubo * 0.20 +
+        data.domains.fin * 0.15 +
+        data.domains.rep * 0.15 +
+        data.domains.ops * 0.15 +
+        data.domains.hsse * 0.15
+      ).toFixed(1);
+
+      const jsonPayload = {
+        transaction_id: 'QRY-' + Math.floor(100000 + Math.random() * 900000),
+        entity_name: data.name,
+        registration_id: data.reg,
+        ubo_subject_masked: data.ubo.substring(0, 4) + '*** (UU-PDP-MASKED)',
+        domain_scores_mapped: data.domains,
+        fuzzy_ahp_preliminary_score: parseFloat(composite),
+        audit_compliance: 'UU_27_2022_PDP_VERIFIED'
+      };
+      document.getElementById('query-json-output').textContent = JSON.stringify(jsonPayload, null, 2);
+    }
+
+    function pushQueryToAdvisor() {
+      if (!lastQueryResult) return;
+
+      const d = lastQueryResult.domains;
+      const composite = parseFloat((
+        d.legal * 0.20 + d.ubo * 0.20 + d.fin * 0.15 + d.rep * 0.15 + d.ops * 0.15 + d.hsse * 0.15
+      ).toFixed(1));
+      const tier = composite >= 80 ? 'Low' : (composite >= 65 ? 'Medium' : 'High');
+      const status = composite >= 80 ? 'Eligible' : (composite >= 65 ? 'Conditional' : 'Hold');
+
+      // Check if entity exists in catalog, update or insert
+      let existing = counterparties.find(c => c.name.toLowerCase() === lastQueryResult.name.toLowerCase());
+      if (existing) {
+        existing.domains = { ...d };
+        existing.score = composite;
+        existing.tier = tier;
+        existing.status = status;
+        activeAdvisorEntityId = existing.id;
+      } else {
+        const newId = `GRP-ID-2026-00${counterparties.length + 1}`;
+        counterparties.unshift({
+          id: newId,
+          name: lastQueryResult.name,
+          npwp: lastQueryResult.reg,
+          category: lastQueryResult.category || 'Hydro',
+          scheme: lastQueryResult.scheme || 'Impor Crude & Produk BBM',
+          jurisdiction: lastQueryResult.jurisdiction || 'Indonesia',
+          domains: { ...d },
+          score: composite,
+          tier: tier,
+          status: status,
+          alerts: tier === 'High' ? 2 : 0
+        });
+        activeAdvisorEntityId = newId;
+      }
+
+      renderCatalogTable();
+      switchTab('advisor');
+      document.getElementById('adv-counterparty-select').value = activeAdvisorEntityId;
+      onAdvisorCounterpartyChange();
+      showToast('Terkirim ke Scoring Engine', `Skor CRBDD (${composite}) otomatis menjadi input probabilitas pada ICRAM v2.0.`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. TAB 3: ADVISOR TOOL & SCORING ENGINE (CRBDD + ICRAM v2.0)
+    // -------------------------------------------------------------------------
+    function populateAdvisorDropdown() {
+      const select = document.getElementById('adv-counterparty-select');
+      select.innerHTML = counterparties.map(c =>
+        `<option value="${c.id}">${c.id} — ${c.name} (CRBDD: ${c.score})</option>`
+      ).join('');
+      if (counterparties.some(c => c.id === activeAdvisorEntityId)) {
+        select.value = activeAdvisorEntityId;
+      }
+    }
+
+    function onAdvisorCounterpartyChange() {
+      const id = document.getElementById('adv-counterparty-select').value;
+      activeAdvisorEntityId = id;
+      const entity = counterparties.find(c => c.id === id);
+      if (!entity) return;
+
+      // Auto-adjust sliders slightly based on entity profile for realism
+      if (entity.tier === 'High') {
+        document.getElementById('asp-law').value = 4;
+        document.getElementById('asp-integrity').value = 5;
+        document.getElementById('asp-liability').value = 4;
+      } else if (entity.tier === 'Low') {
+        document.getElementById('asp-law').value = 2;
+        document.getElementById('asp-integrity').value = 1;
+        document.getElementById('asp-liability').value = 2;
+      } else {
+        document.getElementById('asp-law').value = 3;
+        document.getElementById('asp-integrity').value = 3;
+        document.getElementById('asp-liability').value = 3;
+      }
+      recalculateAdvisor();
+    }
+
+    function recalculateAdvisor() {
+      const id = document.getElementById('adv-counterparty-select').value;
+      const entity = counterparties.find(c => c.id === id) || counterparties[0];
+
+      // Convert CRBDD Score (0-100) into ICRAM Probability Level (1-5)
+      // Lower CRBDD score = Higher risk probability
+      let crbddProb = 3;
+      if (entity.score >= 85) crbddProb = 1;
+      else if (entity.score >= 75) crbddProb = 2;
+      else if (entity.score >= 65) crbddProb = 3;
+      else if (entity.score >= 55) crbddProb = 4;
+      else crbddProb = 5;
+
+      document.getElementById('adv-crbdd-summary').innerHTML = `
+        <span class="text-slate-400">Skor CRBDD: <strong class="text-white font-mono">${entity.score}</strong> (${entity.tier})</span>
+        <span class="font-mono font-semibold text-pertamina-lightBlue">&rarr; Input Probabilitas: P${crbddProb}</span>
+      `;
+
+      // Scheme note update
+      const scheme = document.getElementById('adv-scheme-select').value;
+      const schemeNotes = {
+        impor_langsung: 'Perpres 26/2026: Wajib screening sanksi OFAC/EU, klausul force majeure geopolitik, & L/C.',
+        blu_lemigas: 'Perpres 107/2026: Transaksi B2G dengan BLU; pastikan SLA kualitas komoditas & tata kelola PNBP/BLU.',
+        kpbpb_plb: 'Fasilitas KPBPB/PLB: Perhatikan risiko kepabeanan, susut (losses), dan asuransi penyimpanan.',
+        lng_jangka_panjang: 'LNG SPA: Wajib klausul Price Review, Liability Cap ketat, & analisis yurisdiksi arbitrase asing.',
+        keadaan_mendesak: 'Keadaan Mendesak: Wajib dokumentasi Business Judgment Rule (UU 16/2025) & audit trail lengkap.'
+      };
+      document.getElementById('adv-scheme-note').textContent = schemeNotes[scheme];
+
+      // Read 6 Contractual Aspect Sliders
+      const vLaw = parseInt(document.getElementById('asp-law').value);
+      const vInt = parseInt(document.getElementById('asp-integrity').value);
+      const vLia = parseInt(document.getElementById('asp-liability').value);
+      const vPri = parseInt(document.getElementById('asp-price').value);
+      const vHss = parseInt(document.getElementById('asp-hsse').value);
+      const vExi = parseInt(document.getElementById('asp-exit').value);
+
+      document.getElementById('val-asp-law').textContent = vLaw;
+      document.getElementById('val-asp-integrity').textContent = vInt;
+      document.getElementById('val-asp-liability').textContent = vLia;
+      document.getElementById('val-asp-price').textContent = vPri;
+      document.getElementById('val-asp-hsse').textContent = vHss;
+      document.getElementById('val-asp-exit').textContent = vExi;
+
+      // Inherent Impact = weighted max/average rounded (1-5)
+      const avgImpact = (vLaw * 0.2 + vInt * 0.25 + vLia * 0.2 + vPri * 0.15 + vHss * 0.1 + vExi * 0.1);
+      const inherentImpact = Math.min(5, Math.max(1, Math.round(avgImpact)));
+      const inherentProb = crbddProb;
+      const inherentScore = inherentProb * inherentImpact;
+
+      // Risk Treatment Calculation (Preventive lowers Prob, Corrective/Share lowers Impact)
+      const treatReduce = document.getElementById('treat-reduce-clause').checked;
+      const treatBond = document.getElementById('treat-share-bond').checked;
+      const treatIns = document.getElementById('treat-share-ins').checked;
+      const treatAvoid = document.getElementById('treat-avoid').checked;
+
+      let targetProb = inherentProb;
+      let targetImpact = inherentImpact;
+
+      if (treatReduce) targetProb = Math.max(1, targetProb - 1);
+      if (treatBond) targetImpact = Math.max(1, targetImpact - 1);
+      if (treatIns && !treatBond) targetImpact = Math.max(1, targetImpact - 1); // Avoid excessive double reduction
+
+      const targetScore = targetProb * targetImpact;
+
+      // Update Score Cards
+      const getRiskMeta = (score) => {
+        if (score >= 15) return { label: `EXTREME (${score})`, cls: 'bg-red-500/20 text-red-400', txt: 'text-red-400' };
+        if (score >= 10) return { label: `HIGH (${score})`, cls: 'bg-orange-500/20 text-orange-400', txt: 'text-orange-400' };
+        if (score >= 5) return { label: `MODERATE (${score})`, cls: 'bg-amber-500/20 text-amber-300', txt: 'text-amber-300' };
+        return { label: `LOW (${score})`, cls: 'bg-emerald-500/20 text-emerald-400', txt: 'text-emerald-400' };
+      };
+
+      const inhMeta = getRiskMeta(inherentScore);
+      const tgtMeta = getRiskMeta(targetScore);
+
+      document.getElementById('res-inherent-code').textContent = `P${inherentProb} × D${inherentImpact}`;
+      document.getElementById('res-inherent-code').className = `text-xl font-bold font-mono ${inhMeta.txt}`;
+      document.getElementById('res-inherent-label').textContent = inhMeta.label;
+      document.getElementById('res-inherent-label').className = `px-2 py-0.5 rounded text-[10px] font-bold ${inhMeta.cls}`;
+
+      document.getElementById('res-target-code').textContent = `P${targetProb} × D${targetImpact}`;
+      document.getElementById('res-target-code').className = `text-xl font-bold font-mono ${tgtMeta.txt}`;
+      document.getElementById('res-target-label').textContent = tgtMeta.label;
+      document.getElementById('res-target-label').className = `px-2 py-0.5 rounded text-[10px] font-bold ${tgtMeta.cls}`;
+
+      // Render 5x5 Heatmap
+      renderHeatmap5x5(inherentProb, inherentImpact, targetProb, targetImpact);
+
+      // Generate Rule-Based / AI Clause Recommendations
+      renderAdvisorRecommendations(entity, scheme, { vLaw, vInt, vLia, vPri, vHss, vExi }, targetScore, treatAvoid);
+    }
+
+    function renderHeatmap5x5(inhP, inhD, tgtP, tgtD) {
+      const grid = document.getElementById('heatmap-grid');
+      let html = '';
+
+      // Rows: Prob 5 down to 1; Cols: Impact 1 up to 5
+      for (let p = 5; p >= 1; p--) {
+        for (let d = 1; d <= 5; d++) {
+          const val = p * d;
+          let bg = 'bg-emerald-600/35 border-emerald-500/30';
+          if (val >= 15) bg = 'bg-red-600/45 border-red-500/40';
+          else if (val >= 10) bg = 'bg-orange-500/40 border-orange-500/40';
+          else if (val >= 5) bg = 'bg-amber-500/35 border-amber-500/35';
+
+          const isInh = (p === inhP && d === inhD);
+          const isTgt = (p === tgtP && d === tgtD);
+
+          let markers = '';
+          if (isInh && isTgt) {
+            markers = `<span class="px-1.5 py-0.5 rounded-full bg-white text-slate-950 font-bold text-[9px] shadow">INH=TGT</span>`;
+          } else {
+            if (isInh) markers += `<span class="w-5 h-5 rounded-full bg-white text-slate-950 font-bold text-[9px] flex items-center justify-center ring-2 ring-red-500 shadow-md" title="Inherent Risk">INH</span>`;
+            if (isTgt) markers += `<span class="w-5 h-5 rounded-full bg-cyan-300 text-slate-950 font-bold text-[9px] flex items-center justify-center ring-2 ring-emerald-500 shadow-md" title="Target Residual">TGT</span>`;
+          }
+
+          html += `
+            <div class="rounded-md border ${bg} flex flex-col items-center justify-center relative p-0.5">
+              <span class="text-[9px] font-mono text-slate-300/70 absolute top-0.5 left-1">${val}</span>
+              <div class="flex items-center gap-0.5 z-10">${markers}</div>
+            </div>
+          `;
+        }
+      }
+      grid.innerHTML = html;
+    }
+
+    function renderAdvisorRecommendations(entity, scheme, scores, targetScore, treatAvoid) {
+      const container = document.getElementById('advisor-recommendations');
+      const badge = document.getElementById('adv-decision-badge');
+      const recs = [];
+
+      if (treatAvoid || targetScore >= 15) {
+        badge.textContent = 'HOLD / ESCALATE STEERCO';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-500/20 text-red-400 border border-red-500/40';
+        recs.push({
+          title: 'Eskalasi Komite Risiko & Opsi Avoid',
+          tag: 'Governance Alert',
+          color: 'red',
+          text: 'Target Residual berada di atas Risk Limit perusahaan. Sesuai Pedoman MR & Business Judgment Rule (UU 16/2025), perikatan wajib ditunda hingga temuan PEP/Sanksi terselesaikan.'
+        });
+      } else if (targetScore >= 8) {
+        badge.textContent = 'CONDITIONAL APPROVAL';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+      } else {
+        badge.textContent = 'ELIGIBLE TO PROCEED';
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+      }
+
+      if (scores.vInt >= 4 || entity.domains.ubo < 65) {
+        recs.push({
+          title: 'Klausul Anti-Corruption, UBO Disclosure & Sanctions',
+          tag: 'Aspek Baru ICRAM v2.0',
+          color: 'amber',
+          text: 'Wajib mencantumkan klausul representasi & jaminan kepatuhan sanksi (OFAC/EU/UN), hak audit atas perubahan UBO, serta hak terminasi sepihak (Immediate Exit) jika counterparty masuk daftar sanksi.'
+        });
+      }
+
+      if (scores.vLaw >= 4 || entity.jurisdiction !== 'Indonesia') {
+        recs.push({
+          title: 'Penguatan Governing Law & Multi-Tier Dispute Clause',
+          tag: 'Arbitrase Lintas Negara',
+          color: 'cyan',
+          text: 'Gunakan penyelesaian sengketa berjenjang (Negosiasi 30 hari &rarr; Mediasi &rarr; Arbitrase SIAC/BANI). Pastikan perjanjian dwibahasa sesuai UU 24/2009 dan perhatikan syarat eksekuatur UU 30/1999.'
+        });
+      }
+
+      if (scores.vLia >= 3) {
+        recs.push({
+          title: 'Instrumen Risk Sharing (Performance Bond / SBLC)',
+          tag: 'Risk Treatment Library',
+          color: 'emerald',
+          text: 'Tetapkan Liability Cap proporsional (100% nilai kontrak), pengecualian consequential loss timbal balik, serta wajibkan Performance Bond / Standby L/C minimal 5%–10% dari bank grade-A.'
+        });
+      }
+
+      if (scheme === 'blu_lemigas' || scheme === 'kpbpb_plb') {
+        recs.push({
+          title: 'Penyelarasan Skema Perpres 26 & 107/2026',
+          tag: 'Regulatory Alignment',
+          color: 'cyan',
+          text: 'Sertakan klausul alokasi tanggung jawab kustodian, titik serah terima (custody transfer), mekanisme penyesuaian harga berkala, dan KRI monitoring inventori di fasilitas KPBPB/PLB.'
+        });
+      }
+
+      const borderMap = {
+        red: 'border-red-500/40 bg-red-500/10',
+        amber: 'border-amber-500/35 bg-amber-500/5',
+        cyan: 'border-pertamina-lightBlue/35 bg-pertamina-blue/10',
+        emerald: 'border-emerald-500/35 bg-emerald-500/5'
+      };
+
+      container.innerHTML = recs.map(r => `
+        <div class="p-3 rounded-xl border ${borderMap[r.color]} space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-white">${r.title}</span>
+            <span class="text-[9px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 shrink-0">${r.tag}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${r.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function saveAdvisorToCatalog() {
+      const id = document.getElementById('adv-counterparty-select').value;
+      const entity = counterparties.find(c => c.id === id);
+      if (!entity) return;
+
+      const badgeText = document.getElementById('adv-decision-badge').textContent;
+      if (badgeText.includes('HOLD')) entity.status = 'Hold';
+      else if (badgeText.includes('CONDITIONAL')) entity.status = 'Conditional';
+      else entity.status = 'Eligible';
+
+      renderCatalogTable();
+      showToast('Asesmen Tersimpan', `Status keputusan ${entity.name} diperbarui menjadi "${entity.status}" di Master Database.`, 'success');
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. TAB 4: SKEMA DATABASE (ERD & DATA DICTIONARY POSTGRESQL)
+    // -------------------------------------------------------------------------
+    const schemaDefinitions = {
+      master_counterparty: {
+        desc: 'Tabel induk terpusat (Single Source of Truth) untuk seluruh mitra bisnis Pertamina Holding, Subholding, dan APFS.',
+        columns: [
+          { name: 'group_counterparty_id', type: 'VARCHAR(24)', key: 'PRIMARY KEY', desc: 'ID unik tunggal lintas Pertamina Group (Format: GRP-ID-YYYY-NNN).' },
+          { name: 'legal_entity_name', type: 'VARCHAR(255)', key: 'NOT NULL', desc: 'Nama resmi badan usaha hasil standarisasi Entity Resolution.' },
+          { name: 'tax_id_npwp', type: 'BYTEA / VARCHAR(64)', key: 'UNIQUE', desc: 'NPWP atau nomor registrasi asing terenkripsi (Kepatuhan UU PDP).' },
+          { name: 'business_category', type: 'VARCHAR(20)', key: 'CHECK (Hydro/Non)', desc: 'Klasifikasi bisnis inti: Hydro (Migas/BBM/LPG) atau Non-Hydro.' },
+          { name: 'jurisdiction_country', type: 'VARCHAR(100)', key: 'NOT NULL', desc: 'Negara domisili hukum entitas untuk pemetaan risiko yurisdiksi.' },
+          { name: 'current_risk_tier', type: 'VARCHAR(15)', key: 'NOT NULL', desc: 'Tier risiko aktif: High (Enhanced), Medium (Standard), Low (Basic).' },
+          { name: 'decision_status', type: 'VARCHAR(20)', key: 'NOT NULL', desc: 'Status kelayakan perikatan: Eligible, Conditional, Hold, atau Reject.' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.master_counterparty (
+  group_counterparty_id VARCHAR(24) PRIMARY KEY,
+  legal_entity_name VARCHAR(255) NOT NULL,
+  tax_id_npwp VARCHAR(64) UNIQUE NOT NULL,
+  business_category VARCHAR(20) CHECK (business_category IN ('Hydro', 'Non-Hydro')),
+  jurisdiction_country VARCHAR(100) NOT NULL,
+  current_crbdd_score NUMERIC(5,2),
+  current_risk_tier VARCHAR(15) CHECK (current_risk_tier IN ('High', 'Medium', 'Low')),
+  decision_status VARCHAR(20) CHECK (decision_status IN ('Eligible', 'Conditional', 'Hold', 'Reject')),
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      counterparty_alias_mapping: {
+        desc: 'Tabel pemetaan untuk mencatat hasil penggabungan (deduplikasi) nama vendor dari berbagai sistem Subholding.',
+        columns: [
+          { name: 'alias_id', type: 'UUID', key: 'PRIMARY KEY', desc: 'Identifier unik setiap record sumber dari Subholding.' },
+          { name: 'group_counterparty_id', type: 'VARCHAR(24)', key: 'FK -> master', desc: 'Referensi ke ID tunggal pada tabel master_counterparty.' },
+          { name: 'source_system', type: 'VARCHAR(50)', key: 'NOT NULL', desc: 'Asal database sumber (misal: DMUT_KPI, VENDOR_PPN, CHARTER_PIS).' },
+          { name: 'raw_vendor_name', type: 'VARCHAR(255)', key: 'NOT NULL', desc: 'Penulisan nama entitas asli sebelum dilakukan pembersihan data.' },
+          { name: 'similarity_score', type: 'NUMERIC(5,2)', key: 'NOT NULL', desc: 'Skor kemiripan algoritma AI Entity Resolution (0.00 - 100.00).' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.counterparty_alias_mapping (
+  alias_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_counterparty_id VARCHAR(24) REFERENCES tprm_ccrm.master_counterparty(group_counterparty_id),
+  source_system VARCHAR(50) NOT NULL,
+  source_vendor_code VARCHAR(64),
+  raw_vendor_name VARCHAR(255) NOT NULL,
+  similarity_score NUMERIC(5,2) NOT NULL,
+  merged_by VARCHAR(100) NOT NULL,
+  merged_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      crbdd_assessment_6domain: {
+        desc: 'Menyimpan hasil pengujian bukti pada 6 domain risiko CRBDD beserta skor pembobotan Fuzzy AHP.',
+        columns: [
+          { name: 'crbdd_case_id', type: 'VARCHAR(30)', key: 'PRIMARY KEY', desc: 'Nomor kasus asesmen uji tuntas (Part I Basic, Part II Standard, Part III Enhanced).' },
+          { name: 'group_counterparty_id', type: 'VARCHAR(24)', key: 'FK -> master', desc: 'Relasi ke entitas mitra yang dinilai.' },
+          { name: 'score_legal_compliance', type: 'NUMERIC(5,2)', key: 'NOT NULL', desc: 'Skor domain 1: Legalitas badan usaha, izin usaha, & kepatuhan regulasi.' },
+          { name: 'score_ubo_pep', type: 'NUMERIC(5,2)', key: 'NOT NULL', desc: 'Skor domain 2: Transparansi pemilik manfaat (UBO) & paparan PEP/PPATK.' },
+          { name: 'score_financial_rep_ops_esg', type: 'NUMERIC(5,2)', key: 'NOT NULL', desc: 'Skor domain 3-6: Kesehatan finansial, reputasi, operasional, & ESG/HSSE.' },
+          { name: 'fuzzy_ahp_composite', type: 'NUMERIC(5,2)', key: 'NOT NULL', desc: 'Skor akhir terkalibrasi Fuzzy AHP yang menjadi input probabilitas ICRAM.' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.crbdd_assessment_6domain (
+  crbdd_case_id VARCHAR(30) PRIMARY KEY,
+  group_counterparty_id VARCHAR(24) REFERENCES tprm_ccrm.master_counterparty(group_counterparty_id),
+  dd_level VARCHAR(20) CHECK (dd_level IN ('Part_I_Basic', 'Part_II_Standard', 'Part_III_Enhanced')),
+  score_legal NUMERIC(5,2) NOT NULL,
+  score_ubo_pep NUMERIC(5,2) NOT NULL,
+  score_financial NUMERIC(5,2) NOT NULL,
+  score_reputation NUMERIC(5,2) NOT NULL,
+  score_operational NUMERIC(5,2) NOT NULL,
+  score_esg_hsse NUMERIC(5,2) NOT NULL,
+  fuzzy_ahp_composite NUMERIC(5,2) NOT NULL,
+  maker_user_id VARCHAR(64) NOT NULL,
+  checker_user_id VARCHAR(64),
+  assessed_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      external_screening_logs: {
+        desc: 'Log jejak audit (audit trail) untuk setiap pemanggilan API ke Ditjen AHU, PPATK, Sanksi Global, dan Adverse Media.',
+        columns: [
+          { name: 'screening_log_id', type: 'UUID', key: 'PRIMARY KEY', desc: 'ID unik setiap transaksi penarikan data eksternal.' },
+          { name: 'group_counterparty_id', type: 'VARCHAR(24)', key: 'FK -> master', desc: 'Relasi ke mitra yang diperiksa.' },
+          { name: 'provider_source', type: 'VARCHAR(50)', key: 'NOT NULL', desc: 'Nama sumber data (AHU_OSS, PPATK, OFAC_EU_UN, NLP_MEDIA).' },
+          { name: 'hit_flag', type: 'BOOLEAN', key: 'DEFAULT FALSE', desc: 'Penanda apakah ditemukan temuan merah/peringatan (true/false).' },
+          { name: 'raw_payload_jsonb', type: 'JSONB', key: 'NOT NULL', desc: 'Respon JSON terstruktur dengan masking PII sesuai UU No. 27/2022.' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.external_screening_logs (
+  screening_log_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_counterparty_id VARCHAR(24) REFERENCES tprm_ccrm.master_counterparty(group_counterparty_id),
+  provider_source VARCHAR(50) NOT NULL,
+  hit_flag BOOLEAN DEFAULT FALSE,
+  raw_payload_jsonb JSONB NOT NULL,
+  screened_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      icram_contract_assessment: {
+        desc: 'Tabel penilaian risiko kontraktual ICRAM v2.0 (15 aspek) yang terhubung langsung dengan hasil skor CRBDD.',
+        columns: [
+          { name: 'icram_id', type: 'VARCHAR(30)', key: 'PRIMARY KEY', desc: 'Nomor unik asesmen risiko kontrak.' },
+          { name: 'group_counterparty_id', type: 'VARCHAR(24)', key: 'FK -> master', desc: 'Mitra pihak lawan dalam kontrak.' },
+          { name: 'crbdd_case_id', type: 'VARCHAR(30)', key: 'FK -> crbdd', desc: 'Tautan skor CRBDD sebagai faktor input probabilitas awal.' },
+          { name: 'perpres_scheme_type', type: 'VARCHAR(50)', key: 'NOT NULL', desc: 'Skema kontrak pasca Perpres 26 & 107/2026 (BLU, Impor, KPBPB/PLB, dll).' },
+          { name: 'inherent_prob_impact', type: 'SMALLINT (1-5)', key: 'NOT NULL', desc: 'Skor Probabilitas (1-5) dan Dampak (1-5) sebelum perlakuan risiko.' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.icram_contract_assessment (
+  icram_id VARCHAR(30) PRIMARY KEY,
+  group_counterparty_id VARCHAR(24) REFERENCES tprm_ccrm.master_counterparty(group_counterparty_id),
+  crbdd_case_id VARCHAR(30) REFERENCES tprm_ccrm.crbdd_assessment_6domain(crbdd_case_id),
+  contract_title VARCHAR(255) NOT NULL,
+  perpres_scheme_type VARCHAR(50) NOT NULL,
+  aspect_scores_jsonb JSONB NOT NULL, -- Menyimpan 15 aspek kontraktual
+  inherent_probability SMALLINT CHECK (inherent_probability BETWEEN 1 AND 5),
+  inherent_impact SMALLINT CHECK (inherent_impact BETWEEN 1 AND 5),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      icram_risk_treatment: {
+        desc: 'Mencatat rencana perlakuan risiko (Avoid/Reduce/Share/Retain), Target Residual, dan realisasi Current Residual per triwulan.',
+        columns: [
+          { name: 'treatment_id', type: 'UUID', key: 'PRIMARY KEY', desc: 'ID unik rencana mitigasi kontraktual.' },
+          { name: 'icram_id', type: 'VARCHAR(30)', key: 'FK -> icram', desc: 'Referensi ke dokumen asesmen ICRAM v2.0.' },
+          { name: 'treatment_strategy', type: 'VARCHAR(20)', key: 'CHECK', desc: 'Strategi mitigasi: Avoid, Reduce, Share, atau Retain.' },
+          { name: 'target_residual_score', type: 'SMALLINT', key: 'NOT NULL', desc: 'Target skor sisa risiko jika mitigasi terlaksana penuh (tanpa double-counting).' },
+          { name: 'current_residual_score', type: 'SMALLINT', key: 'NOT NULL', desc: 'Skor sisa risiko aktual berdasarkan verifikasi bukti pelaksanaan triwulanan.' }
+        ],
+        ddl: `CREATE TABLE tprm_ccrm.icram_risk_treatment (
+  treatment_id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  icram_id VARCHAR(30) REFERENCES tprm_ccrm.icram_contract_assessment(icram_id),
+  treatment_strategy VARCHAR(20) CHECK (treatment_strategy IN ('Avoid', 'Reduce', 'Share', 'Retain')),
+  treatment_description TEXT NOT NULL,
+  target_residual_prob SMALLINT CHECK (target_residual_prob BETWEEN 1 AND 5),
+  target_residual_impact SMALLINT CHECK (target_residual_impact BETWEEN 1 AND 5),
+  current_residual_score SMALLINT,
+  evidence_verified BOOLEAN DEFAULT FALSE,
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      },
+      dispute_knowledge_base: {
+        desc: 'Repositori terstruktur lesson learned sengketa Pertamina Group yang dilengkapi vektor embedding untuk AI Advisor.',
+        columns: [
+          { name: 'dispute_case_id', type: 'VARCHAR(30)', key: 'PRIMARY KEY', desc: 'Kode referensi kasus sengketa yang telah dianonimkan.' },
+          { name: 'jurisdiction_seat', type: 'VARCHAR(100)', key: 'NOT NULL', desc: 'Forum arbitrase & hukum yang mengatur (SIAC, LCIA, ICC, BANI).' },
+          { name: 'root_cause_clause', type: 'VARCHAR(100)', key: 'NOT NULL', desc: 'Klausul kontrak pemicu sengketa (Liability Cap, Price Review, Force Majeure).' },
+          { name: 'anonymized_lesson', type: 'TEXT', key: 'NOT NULL', desc: 'Ringkasan pembelajaran kasus yang aman sebagai sumber data POC AI.' },
+          { name: 'embedding_vector', type: 'VECTOR(1536)', key: 'pgvector INDEX', desc: 'Representasi vektor semantik untuk pencarian kemiripan klausul oleh AI.' }
+        ],
+        ddl: `CREATE EXTENSION IF NOT EXISTS vector;
+
+CREATE TABLE tprm_ccrm.dispute_knowledge_base (
+  dispute_case_id VARCHAR(30) PRIMARY KEY,
+  jurisdiction_seat VARCHAR(100) NOT NULL,
+  governing_law VARCHAR(100) NOT NULL,
+  root_cause_clause VARCHAR(100) NOT NULL,
+  anonymized_lesson TEXT NOT NULL,
+  recommended_fallback_clause TEXT NOT NULL,
+  embedding_vector VECTOR(1536),
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`
+      }
+    };
+
+    let currentSelectedTable = 'master_counterparty';
+
+    function selectSchemaTable(tableKey) {
+      currentSelectedTable = tableKey;
+      document.querySelectorAll('.erd-node').forEach(node => node.classList.remove('active'));
+      const activeNode = document.getElementById('erd-' + tableKey);
+      if (activeNode) activeNode.classList.add('active');
+
+      const def = schemaDefinitions[tableKey];
+      document.getElementById('dd-table-title').textContent = tableKey;
+      document.getElementById('dd-table-desc').textContent = def.desc;
+
+      document.getElementById('dd-tbody').innerHTML = def.columns.map(col => `
+        <tr class="hover:bg-slate-800/40">
+          <td class="py-2.5 px-3 font-mono font-semibold text-pertamina-lightBlue">${col.name}</td>
+          <td class="py-2.5 px-3 font-mono text-[11px] text-emerald-300">${col.type}</td>
+          <td class="py-2.5 px-3 font-mono text-[10px] text-amber-400">${col.key}</td>
+          <td class="py-2.5 px-3 text-slate-300">${col.desc}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('ddl-code-block').textContent = def.ddl;
+    }
+
+    function copyDDLToClipboard() {
+      const text = document.getElementById('ddl-code-block').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('DDL Tersalin', `Script SQL PostgreSQL untuk tabel "${currentSelectedTable}" berhasil disalin ke clipboard.`, 'success');
+      } catch (err) {
+        showToast('Gagal Menyalin', 'Silakan salin kode secara manual dari panel DDL.', 'warning');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. INITIALIZATION ON WINDOW LOAD
+    // -------------------------------------------------------------------------
+    window.onload = function () {
+      renderCatalogTable();
+      renderQueryOutput(queryPresets.pep);
+      populateAdvisorDropdown();
+      recalculateAdvisor();
+      selectSchemaTable('master_counterparty');
+    };
+  </script>
+<!-- UX refinement layer v2.1 -->
+<style>
+.text-\[9px\],.text-\[10px\]{font-size:12px!important;line-height:1.45}
+.text-\[11px\]{font-size:12.5px!important}.text-xs{font-size:13px;line-height:1.55}
+button,select,input[type=text]{min-height:36px}
+:focus-visible{outline:3px solid #00A3E0;outline-offset:2px}
+input[type=range]{width:100%;min-height:28px;cursor:pointer}
+#catalog-tbody tr:hover{background:rgba(0,163,224,.08)}
+#ux-guide{max-width:1600px;width:100%;margin:16px auto 0;padding:0 24px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+#ux-guide p{margin:0;max-width:75ch;font-size:14px;color:#cbd5e1}#ux-guide b{display:block;color:#fff;font-size:15px}
+.ux-btn{padding:6px 14px;border-radius:8px;border:1px solid #334155;font-size:13px;color:#e2e8f0;background:#111827}
+.ux-btn.main{background:#006CB8;border-color:#006CB8}.ux-btn:disabled{opacity:.4}
+#ux-help{background:#111827;color:#e2e8f0;border:1px solid #334155;border-radius:14px;max-width:min(560px,92vw);padding:22px;font-size:14px}
+#ux-help::backdrop{background:rgba(0,0,0,.65)}#ux-help dt{font-weight:600;color:#fff;margin-top:10px}
+@media(max-width:1023px){header{position:static!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<dialog id="ux-help" aria-labelledby="ux-h"><b id="ux-h">Bantuan dan istilah</b>
+<dl><dt>CRBDD</dt><dd>Uji tuntas counterparty berbasis risiko; skor 6 domain.</dd>
+<dt>ICRAM</dt><dd>Penilaian risiko kontrak: risiko awal (inherent) dan target sisa risiko (residual).</dd>
+<dt>UBO / PEP</dt><dd>Pemilik manfaat akhir / orang yang terekspos secara politik.</dd>
+<dt>Pintasan</dt><dd>Tekan 1–4 untuk pindah langkah.</dd></dl>
+<form method="dialog" style="margin-top:16px"><button class="ux-btn main">Tutup</button></form></dialog>
+<script>
+(()=>{
+const ids=['catalog','query','advisor','schema'];
+const info=[['Pilih counterparty','Cari atau saring tabel, lalu buka vendor di Advisor. Gunakan simulator untuk menggabungkan data duplikat.'],
+['Periksa data eksternal','Isi nama atau pilih contoh, jalankan query, tinjau hasil, lalu kirim ke Scoring. Data bersifat simulasi.'],
+['Nilai risiko kontrak','Pilih vendor dan skema, atur parameter, lalu baca heatmap dan rekomendasi klausul. Simpan jika sudah sesuai.'],
+['Rujukan teknis database','Klik tabel pada diagram untuk melihat kamus data dan menyalin DDL.']];
+let cur=0;
+const g=document.createElement('div');g.id='ux-guide';
+g.innerHTML='<p aria-live="polite"></p><div style="display:flex;gap:8px"><button class="ux-btn">Bantuan</button><button class="ux-btn">Sebelumnya</button><button class="ux-btn main">Berikutnya</button></div>';
+document.querySelector('header').after(g);
+const [help,prev,next]=g.querySelectorAll('button');
+const orig=window.switchTab;
+const paint=id=>{cur=ids.indexOf(id);g.querySelector('p').innerHTML='<b>Langkah '+(cur+1)+' dari 4: '+info[cur][0]+'</b>'+info[cur][1];
+prev.disabled=!cur;next.disabled=cur===3;
+ids.forEach((t,i)=>document.getElementById('tab-btn-'+t).setAttribute('aria-current',i===cur?'step':'false'));};
+window.switchTab=id=>{orig(id);paint(id);history.replaceState(null,'','#'+id);scrollTo(0,0);};
+prev.onclick=()=>switchTab(ids[cur-1]);next.onclick=()=>switchTab(ids[cur+1]);
+help.onclick=()=>document.getElementById('ux-help').showModal();
+document.addEventListener('keydown',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&ids[e.key-1])switchTab(ids[e.key-1]);});
+const body=document.getElementById('catalog-tbody');
+body.closest('table').parentElement.style.overflowX='auto';
+new MutationObserver(()=>{if(body.children.length)return;
+body.innerHTML='<tr><td colspan="20" style="padding:28px;text-align:center">Tidak ada counterparty yang cocok. <button class="ux-btn main">Hapus filter</button></td></tr>';
+body.querySelector('button').onclick=()=>{document.getElementById('catalog-search').value='';
+['filter-category','filter-tier'].forEach(i=>document.getElementById(i).selectedIndex=0);renderCatalogTable();};
+}).observe(body,{childList:true});
+addEventListener('load',()=>{const h=location.hash.slice(1);ids.includes(h)&&h!=='catalog'?switchTab(h):paint('catalog');});
+})();
+</script>
+</body>
+</html>

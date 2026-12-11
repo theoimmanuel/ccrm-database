@@ -1,0 +1,8 @@
+.git
+.next
+node_modules
+npm-debug.log*
+.env*
+!.env.example
+*.pdf
+tprm_dashboard_v2_1.html
